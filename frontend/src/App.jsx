@@ -44,14 +44,16 @@ export default function App() {
   const [isLandingView, setIsLandingView] = useState(true);
   const [isSending, setIsSending] = useState(false);
 
-  // Datasets and Chats State (Strictly isolated by user.id)
-  const currentUserId = user?.id || 'guest';
+  // Datasets and Chats State (Strictly isolated to logged-in user.id)
+  const currentUserId = user?.id || null;
   const [datasets, setDatasets] = useState(() => {
+    if (!currentUserId) return [];
     const saved = localStorage.getItem(`autobi_datasets_${currentUserId}`);
     return saved ? JSON.parse(saved) : [];
   });
 
   const [chats, setChats] = useState(() => {
+    if (!currentUserId) return [];
     const saved = localStorage.getItem(`autobi_chats_${currentUserId}`);
     return saved ? JSON.parse(saved) : [];
   });
@@ -92,7 +94,20 @@ export default function App() {
 
   // When active user changes (sign in, sign out, switch account), switch to that user's isolated data
   useEffect(() => {
-    const uid = user?.id || 'guest';
+    const uid = user?.id || null;
+    if (!uid) {
+      localStorage.removeItem('autobi_datasets_guest');
+      localStorage.removeItem('autobi_chats_guest');
+      setDatasets([]);
+      setChats([]);
+      loadedUidRef.current = null;
+      setActiveChatId(null);
+      setCanvasOpen(false);
+      setActiveChart(null);
+      setIsLandingView(true);
+      return;
+    }
+
     const userDatasets = localStorage.getItem(`autobi_datasets_${uid}`);
     setDatasets(userDatasets ? JSON.parse(userDatasets) : []);
 
@@ -138,16 +153,16 @@ export default function App() {
     }
   }, [user?.id]);
 
-  // Sync isolated state to LocalStorage for active user
+  // Sync isolated state to LocalStorage for active logged-in user only
   useEffect(() => {
-    const uid = user?.id || 'guest';
-    if (loadedUidRef.current !== uid) return;
+    const uid = user?.id;
+    if (!uid || loadedUidRef.current !== uid) return;
     localStorage.setItem(`autobi_datasets_${uid}`, JSON.stringify(datasets));
   }, [datasets, user?.id]);
 
   useEffect(() => {
-    const uid = user?.id || 'guest';
-    if (loadedUidRef.current !== uid) return;
+    const uid = user?.id;
+    if (!uid || loadedUidRef.current !== uid) return;
     localStorage.setItem(`autobi_chats_${uid}`, JSON.stringify(chats));
   }, [chats, user?.id]);
 
