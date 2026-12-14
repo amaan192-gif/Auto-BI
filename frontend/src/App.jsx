@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import Header from './components/Header';
 import Sidebar from './components/Sidebar';
 import LandingHero from './components/LandingHero';
@@ -57,6 +57,7 @@ export default function App() {
   });
 
   const [activeChatId, setActiveChatId] = useState(null);
+  const loadedUidRef = useRef(currentUserId);
 
   // Apply theme to document
   useEffect(() => {
@@ -96,7 +97,9 @@ export default function App() {
     setDatasets(userDatasets ? JSON.parse(userDatasets) : []);
 
     const userChats = localStorage.getItem(`autobi_chats_${uid}`);
-    setChats(userChats ? JSON.parse(userChats) : []);
+    const localChats = userChats ? JSON.parse(userChats) : [];
+    setChats(localChats);
+    loadedUidRef.current = uid;
 
     setActiveChatId(null);
     setCanvasOpen(false);
@@ -109,8 +112,10 @@ export default function App() {
         .then(res => res.ok ? res.json() : [])
         .then(data => {
           if (Array.isArray(data) && data.length > 0) {
+            const localById = new Map(localChats.map(lc => [lc.id, lc]));
             const normalized = data.map(c => ({
               ...c,
+              attachedDataset: c.attachedDataset || localById.get(c.id)?.attachedDataset || null,
               messages: (c.messages || []).map(m => {
                 const chartData = m.chartData || parseChartJsonSafe(m.chartJson);
                 return { ...m, chartData };
@@ -136,11 +141,13 @@ export default function App() {
   // Sync isolated state to LocalStorage for active user
   useEffect(() => {
     const uid = user?.id || 'guest';
+    if (loadedUidRef.current !== uid) return;
     localStorage.setItem(`autobi_datasets_${uid}`, JSON.stringify(datasets));
   }, [datasets, user?.id]);
 
   useEffect(() => {
     const uid = user?.id || 'guest';
+    if (loadedUidRef.current !== uid) return;
     localStorage.setItem(`autobi_chats_${uid}`, JSON.stringify(chats));
   }, [chats, user?.id]);
 
