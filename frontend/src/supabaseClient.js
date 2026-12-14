@@ -12,5 +12,9 @@ export const isSupabaseConfigured = Boolean(
 
 // Fallback safely so the app never throws runtime errors if keys aren't set yet
 export const supabase = isSupabaseConfigured
-  ? createClient(supabaseUrl, supabaseAnonKey)
+  ? createClient(supabaseUrl, supabaseAnonKey, {
+      auth: {
+        storage: window.sessionStorage
+      }
+    })
   : null;
