@@ -1,0 +1,11 @@
+# Dependencies & builds
+node_modules/
+dist/
+backend-python/venv/
+backend-python/__pycache__/
+backend-spring/target/
+
+# Env & logs
+.env
+*.env
+*.log
